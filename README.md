@@ -177,10 +177,38 @@ Cost per success in the descriptive tables is total positive recorded generation
 - Human execution costs are estimates, and zero-cost exclusions may affect monetary results.
 - Verification costs and undetected failure losses are not directly observed. The baseline assumes perfect detection and risk neutrality.
 - Economic model selection uses target-task cost records, so it is not a validated prospective policy. Cross-validation used for specification selection is not an independent final test.
-- Economic uncertainty intervals have not yet been estimated. Family-controlled regressions may exhibit quasi-separation.
+- Conditional economic uncertainty intervals are reported below; full refitting uncertainty remains unestimated. Family-controlled regressions may exhibit quasi-separation.
 
-The current project includes data preparation, exploratory analysis, econometric modeling and baseline economic optimization. Remaining work includes probability calibration, task-level uncertainty estimation, alternative weighting and sample definitions, prospective cost prediction, nested validation, imperfect failure detection, conservative delegation policies and a decision engine. The report and this README will be updated as those analyses are completed.
+The project includes data preparation, econometric modeling, economic optimization, robustness analysis and a decision engine. Nested validation is reported below; full refitting uncertainty and external validation remain outstanding.
 
 ## Data attribution
 
 METR, [eval-analysis-public](https://github.com/METR/eval-analysis-public), Time Horizon v1.0. The upstream benchmark data are not bundled with this repository.
+
+## Robustness and uncertainty
+
+Run `python robustness.py /path/to/eval-analysis-public-main.zip --output results` after installing the existing dependencies. The script evaluates 216 scenarios across samples, duration restrictions, verification costs, detection probabilities, losses and probability haircuts. It predicts positive generation cost using training-task-only ridge log-cost regression with residual smearing. The available model set remains retrospective.
+
+At 25% verification and perfect detection, primary predicted savings are 13.76%, versus 7.70% observed-success/cost accounting. At 90% detection and loss twice human cost, accounting falls to 5.74%. Conditional task bootstrap intervals (2,000 draws) are respectively [-9.10%, 74.81%] and [-18.86%, 74.79%]. Neither establishes positive aggregate savings. These intervals hold the fitted policy fixed. Broad cost predictions are poorly calibrated (mean $13.28 versus $4.38 observed); primary pair MAE is $1.60. The probability haircut is a scenario, not a confidence bound. Nested validation is reported below; full refitting uncertainty remains outstanding.
+
+New aggregate outputs: `results/robustness_scenarios.csv`, `results/calibration.csv`, `results/cost_validation.csv`, and `results/conditional_bootstrap.csv`. The cumulative report is updated in `report/`.
+
+
+## Decision engine
+
+`decision_engine.py` fits the same model-controlled logistic and ridge log-cost specifications used in the robustness analysis, using all eligible training records in the selected sample. It compares user-selected historical model labels (or all labels with positive-cost training data by default) with human execution. It excludes candidates outside their observed positive-cost duration range from selection, and chooses human execution if no eligible candidate has strictly positive expected savings. The range check is not a measure of uncertainty or task similarity.
+
+```sh
+python decision_engine.py "eval-analysis-public-main.zip" --minutes 30 --human-cost 75 --verification-cost 18.75 --detection 0.9 --loss 375 --margin 0.1 --output results/decision_example.csv
+python -m unittest -v test_decision_engine
+```
+
+Costs are dollars; detection and margin are fractions between zero and one. `--loss` is the total conditional undetected-failure loss in dollars, not a multiplier. `--sample broad` selects the comparison sample; `--models` accepts quoted benchmark model labels. The margin is a scenario adjustment, not a confidence bound. The output reports raw and adjusted probabilities, expected costs, savings, break-even probability, maximum verification cost and duration support. Thresholds outside [0,1] are retained to indicate economic infeasibility or dominance; zero failure cost has no probability threshold.
+
+The illustrative run selects Claude 3.7 Sonnet, with predicted success 81.60%, adjusted success 71.60%, estimated AI cost $0.51 and total expected cost $49.08 versus $75 human execution. The example is not an independent test or a current model ranking. The application does not execute tasks, query live prices, or estimate verification and failure losses. Five unit tests cover the economic formula, imperfect detection, probability adjustment, zero failure cost and invalid inputs. The historical pipeline has now been rerun and checked against saved outputs.
+
+## Final validation and reproducibility
+
+Run `python final_validation.py "eval-analysis-public-main.zip" --output results` to reproduce nested five-outer/four-inner task-grouped validation. Inner Brier score selects the reliability specification; outer training tasks alone determine reliability, cost and duration support. Primary Brier/AUC are 0.0612/0.9295; broad 0.0795/0.9539. At 25% verification, the support-restricted primary policy yields 7.69% observed-success accounting savings with perfect detection, 5.74% with 90% detection and loss twice human cost, and -0.94% with 90% detection and loss five times human cost. These are counterfactual benchmark accounting estimates, not realized profits. Equal-task average percentage savings differ markedly from the ratio of total savings to total human costs. Model availability remains retrospective. Earlier conditional bootstrap intervals do not quantify uncertainty for this nested policy.
+
+Outputs: `results/nested_metrics.csv`, `results/nested_folds.csv`, `results/nested_policy.csv`. All six historical analytical scripts were rerun; 27 saved aggregate CSV tables and the decision example matched within numerical tolerance (relative 1e-6, absolute 1e-8). All five unit tests passed. The notebook was not independently executed. The report is in `report/report.pdf` and `report/report.tex`; compile from `report/` with `pdflatex report.tex` twice. Confirm the intended GitHub URL and add your name before submission.

@@ -1,0 +1,162 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,booktabs,graphicx,hyperref}
+\usepackage{microtype}
+\setlength{\emergencystretch}{2em}
+\title{The Economics of AI Delegation\\\large Optimal Task Allocation Between Humans and AI Agents}
+\author{STAT 5200 --- Final Project}
+\date{December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+This study asks when delegating software engineering tasks to AI agents is economically optimal. Using 40,836 METR evaluations, including 13,654 runs across 54 provisionally classified software engineering and IT tasks, I estimate logistic reliability models with task-clustered standard errors and compare expected human and AI execution costs. Doubling human task duration is associated with 41.3\% lower success odds conditional on model label. Nested task-grouped validation yields a primary Brier score of 0.0612. At 25\% verification cost and perfect detection, a support-restricted policy predicts 15.03\% aggregate savings; substituting observed benchmark success and costs yields 7.69\%. With 90\% detection and undetected loss five times human cost, accounting savings become negative. Earlier conditional task-bootstrap intervals include zero. The results identify conditional economic thresholds rather than establish positive firm-level returns. A Python decision-support prototype implements the framework.
+\end{abstract}
+\section{Introduction and related literature}
+As AI agents become more capable, firms must decide which tasks to delegate and which to assign to human engineers. Technical capability alone does not determine economic value. An inexpensive AI-generated solution may require costly verification or rework. Conversely, even an imperfect agent may be valuable if attempting a task is inexpensive and failure can be detected reliably.
+
+The research question is: under what conditions does delegating software engineering tasks to AI agents become economically optimal? The objective is to estimate task-level reliability and use it to compare the expected costs of human execution and AI-assisted execution.
+
+Devigili et al. (2026) \cite{devigili} study changes in firms' demand for organizing skills following the emergence of generative AI. Their work motivates the organizational question of how tasks should be allocated between humans and AI. METR's research on measuring AI ability to complete long tasks (2025) \cite{metr} provides a complementary technical perspective by relating agent performance to human task duration. This project connects these perspectives by translating benchmark reliability into conditional economic delegation decisions. The original analysis uses independent public data; it does not depend on successful replication of Devigili et al.
+\section{Data and sample construction}
+The data come from METR's public evaluation analysis repository, Time Horizon v1.0 (archive commit \texttt{52cb829c7a2efb2d659285c4b1768d191d97f8d2}). The original file contains 41,629 evaluations. Excluding 793 human evaluations leaves 40,836 AI runs, covering 170 tasks, 50 task families and 33 model labels. Run identifiers are unique. The unit of observation is an evaluation run; tasks are evaluated repeatedly.
+
+The dependent variable is binary benchmark success. Human completion time in minutes is used as a proxy for difficulty. Other variables include model label, task family, estimated human execution cost and recorded AI generation cost. Human costs are benchmark estimates rather than observed firm expenditures.
+
+I construct a provisional primary sample using nine task families: \texttt{acdc\_bug}, \texttt{debug\_small\_libs}, \texttt{make\_web\_server}, \texttt{sadservers}, \texttt{code\_completion}, \texttt{file\_selection}, \texttt{alert\_triage}, \texttt{request\_routing}, and \texttt{tree\_traversal\_kernel}. This includes software development and IT operations, as well as short routing and file selection tasks. The classification is based on family names and requires task-level validation. The broad sample retains all AI runs for comparison.
+
+Reliability analysis requires a binary score, positive human duration, and nonmissing model label and task ID. All AI runs satisfy these conditions. Monetary comparisons additionally require finite positive AI and human costs. Zero recorded AI costs are retained for reliability analysis but excluded from monetary comparisons because their meaning is not established. No imputation or winsorization is applied.
+\begin{table}[htbp]\centering
+\caption{Descriptive statistics: broad sample (40,836 runs)}
+\begin{tabular}{lrrr}\toprule Variable & Mean & SD & Median\\\midrule
+Human duration (minutes)&85.08&185.50&8.15\\
+Estimated human cost (\$)&203.64&443.99&19.51\\
+Recorded AI cost (\$)&3.64&15.45&0.0041\\
+Success (0/1)&0.640&0.480&1\\\bottomrule\end{tabular}
+\par\smallskip\footnotesize Unweighted run-level statistics; recorded AI costs include zeros.
+\end{table}
+\begin{table}[htbp]\centering
+\caption{Analytical sample audit}
+\begin{tabular}{lrr}\toprule & Primary & Broad\\\midrule
+Runs&13,654&40,836\\Unique tasks&54&170\\Task families&9&50\\Model labels&33&33\\Success rate (\%)&89.61&63.95\\Mean human duration (minutes)&21.45&85.08\\Zero AI cost records&1,001&4,588\\Missing or negative AI costs&0&0\\Positive-cost analytical runs&12,653&36,248\\\bottomrule\end{tabular}
+\end{table}
+\section{Empirical and economic models}
+The full logistic regression specification is
+\begin{equation}
+\Pr(Y_{imr}=1\mid T_i,m,f(i))=\Lambda(\alpha+\beta\log T_i+\gamma_m+\delta_{f(i)}),
+\end{equation}
+where $Y_{imr}$ denotes success for task $i$, model label $m$ and run $r$, $T_i$ is human completion time, and $\gamma_m$ and $\delta_{f(i)}$ are model and task-family indicators. $\Lambda$ is the logistic cumulative distribution function. Task-clustered standard errors account for repeated evaluations. The coefficient on duration measures a conditional association, not a causal effect. Limited within-family variation and potential separation will be checked before fitting. Predictive performance will be assessed using held-out tasks rather than randomly splitting repeated runs.
+
+Predicted success probability $\hat p$ will enter a risk-neutral cost model. Let $C_A$ denote AI execution cost, $C_V$ verification cost, and $C_H$ human execution cost. The baseline assumes verification detects every failure and a human then completes the task at full cost. Expected delegation cost is
+\begin{equation} E[C_D]=C_A+C_V+(1-\hat p)C_H.\end{equation}
+For $C_H>0$, delegation is preferred to human execution if
+\begin{equation}\hat p>\frac{C_A+C_V}{C_H}.\end{equation}
+This threshold distinguishes technical success from economic desirability. Verification costs and undetected failure losses will be varied in sensitivity analysis. The following results evaluate this baseline under explicit verification scenarios.
+\section{Results}
+\subsection{Reliability and task duration}
+The primary sample has a higher unadjusted success rate than the broad sample. This difference reflects sample composition and cannot be interpreted as a causal effect of task type. Table 3 shows a declining success rate across duration categories in both samples.
+\begin{table}[htbp]\centering
+\caption{Success rates by human completion time}
+\begin{tabular}{lrrrr}\toprule &\multicolumn{2}{c}{Primary}&\multicolumn{2}{c}{Broad}\\\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Duration (minutes)&Runs&Success (\%)&Runs&Success (\%)\\\midrule
+$\leq 1$&11,868&95.71&17,255&95.40\\
+$(1,10]$&219&62.56&4,377&68.04\\
+$(10,60]$&687&58.52&10,363&51.08\\
+$(60,240]$&674&48.66&3,578&27.03\\
+$>240$&206&4.37&5,263&7.92\\\bottomrule\end{tabular}
+\end{table}
+The primary sample is dominated by tasks lasting at most one minute: 11,868 runs (86.9\%) across 46 tasks. Only one primary task lasts more than four hours. Thus, the low success rate in the longest category cannot establish a general relationship for long software engineering tasks. The regression results below examine this pattern after accounting for model and family differences.
+\subsection{Execution costs}
+\begin{table}[htbp]\centering
+\caption{Mean execution costs in the positive-cost analytical sample}
+\begin{tabular}{lrrr}\toprule Sample & Runs & AI cost (\$)&Human cost (\$)\\\midrule
+Primary&12,653&1.27&47.79\\Broad&36,248&4.10&195.29\\\bottomrule\end{tabular}
+\end{table}
+Recorded generation costs are much lower than estimated human costs in the positive-cost subset. This comparison excludes verification, fallback, and downstream losses. It therefore does not measure realized savings or establish that AI delegation is optimal. Excluding zero-cost records may also introduce selection bias. Model-level comparisons require attention to differences in task coverage.
+\subsection{Fitted models and economic evaluation}
+I estimate three unweighted binomial logistic regressions in each sample, adding model and then family indicators. All six fits report convergence and full column rank. Table 5 reports the duration coefficient and task-clustered standard error. Large coefficients in the family specifications (absolute maxima above 26) suggest possible quasi-separation; convergence alone does not establish reliable inference.
+\begin{table}[htbp]\centering
+\caption{Logistic regression estimates of log human duration}
+\begin{tabular}{llrrr}\toprule Sample & Controls & Coefficient & SE & $p$-value\\\midrule
+Primary & None & -0.510 & 0.071 & $<0.001$\\
+Primary & Model & -0.769 & 0.092 & $<0.001$\\
+Primary & Model and family & -2.768 & 1.126 & 0.014\\
+Broad & None & -0.618 & 0.027 & $<0.001$\\
+Broad & Model & -0.949 & 0.063 & $<0.001$\\
+Broad & Model and family & -0.983 & 0.189 & $<0.001$\\\bottomrule\end{tabular}
+\par\smallskip\footnotesize Primary: 13,654 runs, 54 task clusters. Broad: 40,836 runs, 170 task clusters. Asymptotic clustered inference.
+\end{table}
+In the primary model-controlled specification, doubling duration multiplies success odds by $\exp(-0.769\log 2)=0.587$, a 41.3\% reduction in odds, not probability. The full primary specification has substantially greater uncertainty. Duration is a proxy for difficulty and the estimates are associations rather than causal effects.
+\subsection{Predictive validation}
+I use five-fold grouped cross-validation, holding out entire tasks. Predictive models use L2-regularized logistic regression ($C=1$), training-fold scaling and one-hot encoding; unseen categories are ignored. These predictive fits differ from the unpenalized inferential models. The Brier score is mean squared probability error; lower is better. AUC measures discrimination, not calibration.
+\begin{table}[htbp]\centering
+\caption{Pooled held-out-task prediction metrics}
+\begin{tabular}{llrrr}\toprule Sample & Controls & AUC & Brier & Log loss\\\midrule
+Primary & None & .835 & .0629 & .2295\\
+Primary & Model & .947 & .0480 & .1593\\
+Primary & Model and family & .935 & .0581 & .2006\\
+Broad & None & .883 & .1299 & .4033\\
+Broad & Model & .938 & .0967 & .3019\\
+Broad & Model and family & .954 & .0795 & .2690\\\bottomrule\end{tabular}
+\end{table}
+The training-fold mean probability baseline has Brier scores of .0939 and .2316 in the primary and broad samples. Model indicators improve predictive performance in both samples. Family indicators improve broad-sample predictions but worsen primary-sample predictions. I provisionally select the model-controlled primary specification for economic evaluation, subject to further calibration and independent validation. Pooled scores weight runs equally, not tasks. Selecting a specification using these folds means its reported performance is not an independent final test. Nested validation below evaluates the specification-selection procedure.
+
+\subsection{Economic delegation decisions}
+I use the model-controlled predictive specification in both samples to maintain comparability. Five-fold grouped predictions exclude the entire target task from training. For monetary analysis, I retain positive-cost runs and average predictions, observed success, generation cost and estimated human cost within each task--model pair. This yields 1,593 primary pairs (54 tasks, 32 model labels) and 4,763 broad pairs (170 tasks, 33 labels). Each pair receives equal weight. Verification cost is set to $vC_H$, where $v$ is a scenario parameter rather than an estimated quantity.
+
+Expected savings from attempting delegation are $S=\hat p C_H-C_A-vC_H$. The policy delegates if $S>0$ and otherwise uses human execution. Its expected savings are $\max(0,S)$. The maximum affordable verification cost is $\hat p C_H-C_A$; a negative value means delegation is not preferable even with free verification. The aggregate savings ratio divides summed policy savings by summed human costs, rather than averaging percentage savings across pairs.
+\begin{table}[htbp]\centering
+\caption{Conditional economic decisions across verification scenarios}
+\begin{tabular}{rrrrr}\toprule &\multicolumn{2}{c}{Primary}&\multicolumn{2}{c}{Broad}\\\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Verification (\% of $C_H$)&Delegate (\%)&Savings (\%)&Delegate (\%)&Savings (\%)\\\midrule
+0&99.44&18.77&95.09&11.82\\
+10&98.05&10.67&82.39&5.97\\
+25&95.54&5.09&71.32&2.66\\
+50&90.71&1.44&60.55&0.80\\
+100&0&0&0&0\\\bottomrule\end{tabular}
+\end{table}
+At 25\% verification cost, the primary policy saves an estimated \$2.79 per pair, averaged over all pairs including those assigned to humans. High delegation frequency does not imply high aggregate savings: short tasks dominate the pair count but have small human cost. At this scenario, all 1,380 primary pairs with duration at most one minute favor delegation, compared with 50 of 81 pairs in the one-to-four-hour category and none of the 26 pairs above four hours. The latter category represents only one task. These results are conditional on the sample and cannot establish a universal duration cutoff.
+
+As an accounting check, I replace predicted success with observed pair success while keeping the predicted policy fixed. At 25\% verification, the primary aggregate savings ratio is 5.53\%, versus 5.09\% predicted. This is not realized financial savings or an independent policy test. Generation costs are measured on the held-out task itself, so the policy uses information that may not be available before execution.
+
+I also compare the available models within each task and select the one with the largest positive predicted savings, or human execution if none is positive. This ex-post cost-informed comparison yields 53 of 54 primary tasks delegated at 25\% verification and predicted aggregate savings of 13.81\% (observed-success accounting: 7.71\%). At 50\% verification, predicted savings are 4.63\%, but observed-success accounting yields a loss of 1.47\%. This discrepancy cautions against treating optimized predictions as guaranteed gains. The model comparison is restricted to observed positive-cost alternatives and is not a prospective deployment evaluation. The following analysis addresses target-task cost leakage, calibration and undetected failure losses.
+
+\subsection{Robustness to imperfect verification and uncertain costs}
+Let $q$ denote failure detection probability and $L$ the total loss conditional on undetected failure. Expected delegation cost becomes $C_A+C_V+(1-p)[qC_H+(1-q)L]$. For positive conditional failure cost, delegation is preferable when $p>1-(C_H-C_A-C_V)/[qC_H+(1-q)L]$. Detection and loss are scenario assumptions, not measured parameters.
+I predict positive generation costs using ridge regression (penalty 10) on log cost with log duration and model indicators, applying a training-fold residual smearing correction. Both cost and reliability predictions exclude the target task using five grouped folds. Model availability is restricted to observed positive-cost pairs, so this is still a retrospective benchmark evaluation. Pair-level cost MAE is \$1.60 in the primary sample and \$11.02 in the broad sample. The broad mean predicted cost (\$13.28) exceeds the observed mean (\$4.38), indicating substantial cost-model error.
+\begin{table}[htbp]\centering
+\caption{Primary task-level policy sensitivity at 25\% verification cost}
+\begin{tabular}{rrrr}\toprule Detection & Loss/$C_H$ & Predicted savings (\%) & Accounting (\%)\\\midrule
+100\%&2&13.76&7.70\\90\%&2&12.41&5.74\\75\%&2&10.39&2.80\\90\%&5&8.37&-0.14\\75\%&5&4.16&9.98\\\bottomrule\end{tabular}
+\end{table}
+Accounting substitutes observed positive-cost success frequencies and costs after policy selection. Nonmonotonic accounting results reflect changes in selected models or tasks. A ten-percentage-point probability haircut is a heuristic stress test, not a confidence bound. Restricting to tasks above one minute leaves eight primary tasks; at perfect detection and 25\% verification, seven are delegated and accounting savings are 7.48\%. Calibration bins show that primary predictions in the 0.8--0.9 bin average 0.845 versus observed success 0.712, while the highest bin contains 10,992 runs with predicted and observed rates near 0.988.
+A conditional bootstrap resamples selected tasks 2,000 times with replacement and recomputes the ratio of total accounting savings to total human costs. At perfect detection the primary 95\% percentile interval is [-9.10,74.81]\%; at 90\% detection and loss twice human cost it is [-18.86,74.79]\%. Both include zero. These intervals hold fitted predictions and policy fixed and do not account for model refitting, specification selection or benchmark sampling bias. Positive aggregate savings are therefore not established. External validation and broader task coverage remain necessary.
+
+\subsection{Decision-support implementation}
+The research prototype fits the model-controlled regularized logistic and ridge log-cost specifications on the selected benchmark sample. For a proposed task, the user supplies estimated human duration and cost, verification cost, detection probability, conditional undetected loss and an optional probability haircut. The program compares expected costs across candidate model labels and human execution, excluding models outside their observed positive-cost duration range from automatic selection. This range restriction is a heuristic, not a guarantee of external validity. Human execution is selected if no eligible model offers strictly positive savings.
+
+For illustration, a 30-minute task with human cost \$75, verification cost \$18.75, detection probability 0.9, undetected loss \$375 and probability haircut 0.10 yields Claude 3.7 Sonnet as the selected historical model. Its predicted success is 81.60\%, adjusted success 71.60\%, and predicted total cost \$49.08, implying conditional savings of \$25.92. These are hypothetical inputs and full-sample fitted predictions, not independent validation or realized savings. The implementation does not estimate failure losses or verification costs and does not execute tasks. Five unit tests verify the economic calculation and selected edge cases.
+
+\subsection{Nested validation and final policy evaluation}
+To evaluate specification selection, I use five outer task-grouped folds and four inner task-grouped folds. Within each outer training set, the inner Brier score selects among duration-only, model-controlled and family-controlled regularized logistic specifications. I refit the selected specification on the outer training set and predict the outer test tasks. Ridge cost estimation and smearing use only outer training tasks. The primary Brier score is 0.0612 (AUC 0.9295), compared with 0.0480 for the earlier selected specification. The model-controlled specification wins three inner comparisons and the family-controlled specification wins two. In the broad sample the family specification wins all five, yielding Brier 0.0795 and AUC 0.9539. This evaluates the selection procedure within the benchmark, not on an independent external dataset.
+
+For each held-out task, I select the positive-cost benchmark alternative with highest predicted savings, restricting candidates to their model-specific training duration range. Human execution is the fallback when no candidate offers positive savings. The available alternatives remain retrospectively defined by benchmark coverage. Verification and loss scenarios are fixed assumptions.
+\begin{table}[htbp]\centering
+\caption{Nested primary policy evaluation, verification cost 25\% of human cost}
+\begin{tabular}{rrrrr}\toprule Detection & Loss/$C_H$ & Delegated & Predicted (\%) & Accounting (\%)\\\midrule
+100\%&2&52/54&15.03&7.69\\
+90\%&2&52/54&13.81&5.74\\
+90\%&5&51/54&10.35&-0.94\\\bottomrule\end{tabular}
+\end{table}
+The accounting ratio divides total savings by total human costs. Averaging each task's percentage savings instead gives 67.90\%, 67.49\% and 64.85\%, respectively. The contrast reflects the concentration of short, inexpensive tasks and demonstrates that the economic estimand matters. The negative aggregate accounting result in the high-loss scenario cautions against optimizing uncertain predictions. Earlier conditional bootstrap intervals apply to the earlier fixed policy, not this nested policy. Full refitting uncertainty and external validation remain unestimated.
+
+\section{Conclusions and limitations}
+The decision rule favors delegation precisely when expected execution, verification and failure costs together fall below human execution cost. The exploratory and regression results suggest that both reliability and cost matter for delegation decisions. Short tasks exhibit high benchmark success rates, and AI generation costs are low relative to estimated human execution costs. The economic scenarios show that delegation can be preferable even with imperfect reliability, but verification costs sharply reduce expected savings. These are conditional benchmark-based estimates, not realized firm savings.
+
+The primary sample contains few distinct long tasks, and family-based classification is provisional. Repeated runs are not independent tasks. Human duration is an imperfect difficulty proxy, benchmark success is not production reliability, and verification costs and undetected losses are not directly observed. The analysis is conditional on benchmark coverage and economic assumptions; it cannot establish causal effects on firm productivity. The robustness results further show that positive aggregate savings are not established with precision.
+\section*{Reproducibility}
+The Python pipeline includes \texttt{build\_dataset.py}, \texttt{clean\_data.py}, \texttt{analyze.py}, an exploratory notebook, a data dictionary and aggregate results. The Phase 3 script \texttt{model.py} reproduces the regression and grouped validation tables. The Phase 4 script \texttt{economic.py} reproduces the economic scenario tables. The script \texttt{robustness.py} reproduces cost prediction, calibration, scenario and conditional bootstrap tables. The script \texttt{decision\_engine.py} implements the decision-support prototype; \texttt{test\_decision\_engine.py} checks its economic calculations. The original METR ZIP is required to regenerate local run-level data. The script \texttt{final\_validation.py} reproduces nested validation and policy comparisons. All historical analytical scripts and five unit tests were rerun; 27 aggregate tables and the decision example matched saved results within numerical tolerance. Repository: \url{https://github.com/dejah22/ai-delegation-economics} (intended URL; confirm public access before submission). Raw evaluation records are not redistributed in the research packages.
+\begin{thebibliography}{9}
+\bibitem{devigili} Devigili, M., Yilmaz, E. D., Gaba, V., and Greve, H. R. (2026). Skill Deprioritization: Reorganizing in the Age of Generative Artificial Intelligence. \emph{Management Science}. \url{https://doi.org/10.1287/mnsc.2025.01859}.
+\bibitem{metr} METR (2025). Measuring AI Ability to Complete Long Tasks. Public evaluation data and analysis repository. \url{https://github.com/METR/eval-analysis-public}.
+\end{thebibliography}
+\end{document}
