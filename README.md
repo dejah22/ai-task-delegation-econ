@@ -1,8 +1,6 @@
-# The Economics of AI Delegation
+# The Economics of Optimal Task Allocation Between Humans and AI Agents Under Cost, Complexity, and Uncertainty
 
-**Optimal Task Allocation Between Humans and AI Agents Under Cost, Complexity, and Uncertainty**
-
-An empirical econometrics research project for STAT 5200 that combines AI benchmark evaluations, logistic regression, out-of-sample prediction, and economic decision theory to study the allocation of software engineering tasks between humans and AI agents.
+An empirical econometrics research project that combines AI benchmark evaluations, logistic regression, out-of-sample prediction, and economic decision theory to study the allocation of software engineering tasks between humans and AI agents.
 
 ## Research question
 
