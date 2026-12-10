@@ -1,4 +1,6 @@
+pandas>=2.0
 numpy
-pandas
+matplotlib
+jupyter
 statsmodels
 scikit-learn
