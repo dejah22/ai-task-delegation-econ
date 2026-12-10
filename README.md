@@ -1,18 +1,19 @@
-# The Economics of AI Delegation
+# Economics of AI Delegation — Phase 2
 
-Research question: Under what conditions does delegating software engineering tasks to AI agents become economically optimal?
-
-Primary source: [METR evaluation analysis](https://github.com/METR/eval-analysis-public), Time Horizon v1.0. This preliminary pipeline excludes human runs and retains all benchmark task categories; a software-engineering restriction is future work.
+Source: METR/eval-analysis-public, archive commit 52cb829c7a2efb2d659285c4b1768d191d97f8d2, Time Horizon 1.0. Keep the original ZIP locally; raw and processed runs are not redistributed here.
 
 ## Reproduce
-
-Download the METR repository ZIP, then run:
-
+From this directory, using Python 3:
 ```sh
 python -m pip install -r requirements.txt
-python build_dataset.py eval-analysis-public-main.zip
+python clean_data.py /path/to/eval-analysis-public-main.zip
+python analyze.py /path/to/eval-analysis-public-main.zip
 ```
+On Windows replace the path with your actual ZIP path in quotes. The notebook reads the generated aggregate tables and figures; run the commands first. The outputs in results/ were generated from the supplied archive.
 
-The script generates run-level data and descriptive statistics in `results/`. The supplied CSV summaries are unweighted run-level statistics. Do not interpret zero recorded generation costs as free execution. Human costs are estimates; verification and failure losses are not observed directly. Repeated task evaluations require appropriate statistical treatment. No causal or optimal-delegation estimates have been produced yet.
+## Sample and findings
+41,629 raw runs, 793 human runs excluded, 40,836 AI runs, 170 tasks, 33 model labels. No duplicate run IDs. Primary sample is a provisional family-name classification (nine families, 54 tasks, 13,654 runs); it includes IT operations and short routing/file selection tasks, not only code implementation. See family_audit.csv and clean_data.py for exact rules. Validate labels before final modeling. Broad sample is a comparison, not a pure SWE sample.
 
-The original raw data and generated run-level CSV are excluded from this package.
+Primary success rate is 89.61%, broad 63.95%. These are run-weighted descriptive rates, not causal effects or matched model comparisons. Primary sample is dominated by sub-minute tasks (11,868 runs, 46 tasks). Only one task is above four hours, so the apparent 4.37% success rate there cannot establish a general complexity effect. Human time proxies difficulty. Model comparisons may reflect different task coverage. Repeated runs require task-level clustering and task-level held-out validation later.
+
+Zero generation costs: 4,588 broad and 1,001 primary; retain for reliability but exclude from positive-cost comparisons. No missing or negative generation costs among AI runs. Positive-cost sample selection may bias comparisons. Cost per success = total recorded positive generation cost / successful runs within that same subset; undefined if no successes. This is not total delegation cost, since verification and fallback are omitted. Human costs are benchmark estimates, not firm expenditure. No causal claims or optimal delegation conclusions yet.
